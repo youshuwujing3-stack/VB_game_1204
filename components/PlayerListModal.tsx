@@ -2,7 +2,7 @@
 
 import React from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { Player, POSITION_ORDER } from '@/data/players';
+import { Player, POSITION_ORDER, RANK_ORDER, getPlayerReading } from '@/data/players';
 import { X, Database, Sparkles, Shield, Zap, Award } from 'lucide-react';
 
 interface PlayerListModalProps {
@@ -16,7 +16,12 @@ export const PlayerListModal: React.FC<PlayerListModalProps> = ({ players, isOpe
     const orderA = POSITION_ORDER[a.position];
     const orderB = POSITION_ORDER[b.position];
     if (orderA !== orderB) return orderA - orderB;
-    return a.id.localeCompare(b.id);
+
+    const rankA = RANK_ORDER[a.rank];
+    const rankB = RANK_ORDER[b.rank];
+    if (rankA !== rankB) return rankA - rankB;
+
+    return getPlayerReading(a).localeCompare(getPlayerReading(b), 'ja');
   });
 
   const getRankBadge = (rank: string) => {

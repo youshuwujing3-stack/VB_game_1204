@@ -2,127 +2,140 @@
 
 import React from 'react';
 import { useDroppable } from '@dnd-kit/core';
-import { Player, POSITION_ORDER } from '@/data/players';
+import { Player, Position } from '@/data/players';
 import { PlayerCard } from './PlayerCard';
-import { TeamPowerPanel } from './TeamPowerPanel';
-import { Swords, Shield, UserPlus } from 'lucide-react';
+import { UserPlus } from 'lucide-react';
 
 interface TeamZoneProps {
   zone: 'teamA' | 'teamB';
   players: Player[];
-  winRate?: number | null;
+  onRemovePlayer?: (id: string) => void;
 }
 
-export const TeamZone: React.FC<TeamZoneProps> = ({ zone, players, winRate }) => {
+const SLOT_POSITIONS: Position[] = ['WS', 'MB', 'Se'];
+
+/**
+ * チーム内の選手を WS / MB / Se の3コートスロットに割り当てる
+ * 該当ポジションの選手を優先配置し、重複ポジションがある場合は空きスロットへ収める
+ */
+function assignCourtSlots(players: Player[]): (Player | null)[] {
+  const slots: (Player | null)[] = [null, null, null];
+  const extras: Player[] = [];
+
+  for (const player of players) {
+    const idx = SLOT_POSITIONS.indexOf(player.position);
+    if (idx !== -1 && slots[idx] === null) {
+      slots[idx] = player;
+    } else {
+      extras.push(player);
+    }
+  }
+
+  for (const extra of extras) {
+    const emptyIdx = slots.findIndex((s) => s === null);
+    if (emptyIdx !== -1) {
+      slots[emptyIdx] = extra;
+    }
+  }
+
+  return slots;
+}
+
+export const TeamZone: React.FC<TeamZoneProps> = ({ zone, players, onRemovePlayer }) => {
   const { setNodeRef, isOver } = useDroppable({ id: zone });
-
-  const isFull = players.length >= 3;
   const isA = zone === 'teamA';
+  const slots = assignCourtSlots(players);
 
-  const sortedPlayers = [...players].sort((a, b) => {
-    const orderA = POSITION_ORDER[a.position];
-    const orderB = POSITION_ORDER[b.position];
-    if (orderA !== orderB) return orderA - orderB;
-    return a.id.localeCompare(b.id);
-  });
-
-  const emptySlots = 3 - sortedPlayers.length;
-
-  // チームA=青・チームB=赤 のアクセントカラー
-  const teamColor = isA ? 'blue' : 'red';
-  const teamGlow = isA
-    ? 'shadow-[0_0_20px_rgba(59,130,246,0.12)]'
-    : 'shadow-[0_0_20px_rgba(239,68,68,0.12)]';
-  const headerGrad = isA
-    ? 'from-blue-500/20 to-transparent'
-    : 'from-red-500/20 to-transparent';
-  const topLine = isA
-    ? 'from-blue-500/60 via-blue-400/30 to-transparent'
-    : 'from-red-500/60 via-red-400/30 to-transparent';
-  const countBadge = isFull
-    ? (isA ? 'bg-blue-500/20 text-blue-300 border-blue-500/40' : 'bg-red-500/20 text-red-300 border-red-500/40')
-    : 'bg-[#070b14] text-[#445577] border-[#1e3058]';
-  const fullBorder = isFull
-    ? (isA ? 'border-blue-500/40' : 'border-red-500/40')
-    : isOver
-      ? 'border-purple-500/50'
-      : 'border-[#1e3058]';
+  // デスクトップ用：ネットを挟んで対称な3v3コート座標
+  // index 0 = WS（前衛アウトサイド）, index 1 = MB（ネット際中央）, index 2 = Se（後衛セッター）
+  const slotPositions = isA
+    ? [
+        'md:absolute md:top-[5%] md:left-[34%]',
+        'md:absolute md:top-[30%] md:right-[5%]',
+        'md:absolute md:bottom-[5%] md:left-[7%]',
+      ]
+    : [
+        'md:absolute md:top-[5%] md:right-[34%]',
+        'md:absolute md:top-[30%] md:left-[5%]',
+        'md:absolute md:bottom-[5%] md:right-[7%]',
+      ];
 
   return (
-    <div className="flex flex-col gap-3">
-      {/* チームゾーン本体 */}
+    <div
+      ref={setNodeRef}
+      className={`
+        relative w-full h-full min-h-[250px] md:min-h-[400px] lg:min-h-[430px]
+        transition-all duration-200 rounded-md
+        ${isOver
+          ? isA
+            ? 'bg-blue-500/20 ring-2 ring-blue-300/80'
+            : 'bg-red-500/20 ring-2 ring-red-300/80'
+          : ''
+        }
+      `}
+    >
+      {/* コート内チームラベル */}
       <div
-        ref={setNodeRef}
-        className={`
-          relative flex flex-col gap-3 p-4 rounded-xl border bg-[#0d1426]/70 backdrop-blur-sm
-          transition-all duration-300 min-h-[460px]
-          ${fullBorder}
-          ${isFull ? teamGlow : ''}
-          ${isOver ? 'drop-zone-active' : ''}
-        `}
+        className={`flex items-center gap-2 px-3 pt-2.5 md:pt-3 md:absolute md:top-1 ${
+          isA ? 'md:left-3 justify-start' : 'md:right-3 justify-end'
+        }`}
       >
-        {/* 上部カラーライン */}
-        <div className={`absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r ${topLine} rounded-t-xl`} />
-
-        {/* チームヘッダー */}
-        <div className={`flex items-center justify-between px-2 py-2 rounded-lg bg-gradient-to-r ${headerGrad}`}>
-          <div className="flex items-center gap-2.5">
-            {isA
-              ? <Swords className="w-4 h-4 text-blue-400" />
-              : <Shield className="w-4 h-4 text-red-400" />
-            }
-            <div>
-              <p className="text-[9px] font-bold tracking-[0.25em] uppercase text-[#445577]">
-                {isA ? 'ATTACK' : 'DEFENSE'}
-              </p>
-              <h2 className={`font-black text-base tracking-wider ${isA ? 'text-blue-200' : 'text-red-200'}`}>
-                {isA ? 'TEAM A' : 'TEAM B'}
-              </h2>
-            </div>
-          </div>
-          <span className={`text-[10px] font-black px-2.5 py-1 rounded border font-mono tracking-widest ${countBadge}`}>
-            {players.length} / 3
-          </span>
-        </div>
-
-        {/* 仕切り線 */}
-        <div className="h-px bg-gradient-to-r from-[#1e3058]/80 to-transparent" />
-
-        {/* 選手スロット */}
-        <div className="flex flex-col gap-2 flex-1">
-          {sortedPlayers.map(p => (
-            <PlayerCard key={p.id} player={p} compact />
-          ))}
-
-          {/* 空きスロット */}
-          {Array.from({ length: emptySlots }).map((_, idx) => (
-            <div
-              key={`empty-${idx}`}
-              className={`
-                flex items-center gap-3 px-3 py-3 rounded-lg border border-dashed
-                transition-all duration-200
-                ${isOver
-                  ? 'border-purple-500/40 bg-purple-500/5 text-purple-400'
-                  : 'border-[#1e3058] bg-[#070b14]/30 text-[#445577]'
-                }
-              `}
-            >
-              <div className={`w-12 h-12 rounded border flex items-center justify-center shrink-0 ${
-                isOver ? 'border-purple-500/30 bg-purple-500/8' : 'border-[#1e3058] bg-[#070b14]'
-              }`}>
-                <UserPlus className="w-4 h-4 opacity-50" />
-              </div>
-              <div>
-                <p className="text-[11px] font-bold tracking-wide opacity-70">SLOT {players.length + idx + 1}</p>
-                <p className="text-[9px] opacity-50 tracking-wider">Drop player here</p>
-              </div>
-            </div>
-          ))}
-        </div>
+        <span
+          className={`text-xs sm:text-sm font-black tracking-[0.18em] uppercase drop-shadow-[0_1px_4px_rgba(0,0,0,0.75)] ${
+            isA ? 'text-sky-100' : 'text-rose-100'
+          }`}
+        >
+          {isA ? 'TEAM A' : 'TEAM B'}
+        </span>
+        <span
+          className={`text-[10px] font-mono font-black px-1.5 py-0.5 rounded border backdrop-blur-xs ${
+            isA
+              ? 'bg-blue-950/70 text-sky-200 border-sky-300/40'
+              : 'bg-red-950/70 text-rose-200 border-rose-300/40'
+          }`}
+        >
+          {players.length}/3
+        </span>
       </div>
 
-      {/* チーム力パネル */}
-      <TeamPowerPanel players={players} winRate={winRate} />
+      {/* モバイルは横3列、デスクトップはコート上の3ポジションに配置 */}
+      <div className="grid grid-cols-3 gap-2 p-3 pt-2 md:block md:p-0 md:w-full md:h-full">
+        {slots.map((player, idx) => {
+          const posLabel = SLOT_POSITIONS[idx];
+          return (
+            <div
+              key={posLabel}
+              className={`flex items-center justify-center z-10 ${slotPositions[idx]}`}
+            >
+              {player ? (
+                <PlayerCard
+                  player={player}
+                  variant="court"
+                  onRemove={onRemovePlayer ? () => onRemovePlayer(player.id) : undefined}
+                />
+              ) : (
+                <div
+                  className={`
+                    w-[104px] h-[146px] sm:w-[122px] sm:h-[172px] lg:w-[132px] lg:h-[184px]
+                    rounded-xl border-2 border-dashed flex flex-col items-center justify-center gap-1.5
+                    transition-colors duration-200 backdrop-blur-[1px]
+                    ${isOver
+                      ? isA
+                        ? 'border-sky-200 bg-blue-900/45 text-sky-100'
+                        : 'border-rose-200 bg-red-900/45 text-rose-100'
+                      : 'border-white/45 bg-black/25 text-white/75'
+                    }
+                  `}
+                >
+                  <UserPlus className="w-5 h-5 opacity-80" />
+                  <span className="text-xs font-black tracking-widest">{posLabel}</span>
+                  <span className="text-[9px] font-medium opacity-75">DROP</span>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 };

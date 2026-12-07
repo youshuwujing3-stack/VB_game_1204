@@ -1,21 +1,13 @@
 @import "tailwindcss";
 
 :root {
-  --bg-primary: #070b14;
-  --bg-secondary: #0d1426;
-  --bg-card: #111c35;
-  --bg-panel: #0a1020;
-  --border-primary: #1e3058;
-  --border-glow: #3b6fd4;
-  --accent-blue: #4a8fff;
-  --accent-cyan: #00d4ff;
-  --accent-gold: #ffd700;
-  --accent-gold-dim: #b8960c;
-  --accent-red: #ff4757;
-  --accent-purple: #a855f7;
-  --text-primary: #e8eaf6;
-  --text-secondary: #8899bb;
-  --text-muted: #445577;
+  --bg-primary: #121318;
+  --bg-surface: #181a21;
+  --bg-elevated: #20232d;
+  --border-subtle: #2b2f3d;
+  --text-primary: #f4f4f6;
+  --text-secondary: #a1a7b8;
+  --text-muted: #676e82;
 }
 
 @theme inline {
@@ -25,7 +17,6 @@
   --font-mono: var(--font-geist-mono);
 }
 
-/* ベース */
 * {
   box-sizing: border-box;
 }
@@ -36,173 +27,99 @@ body {
   font-family: var(--font-geist-sans), 'Noto Sans JP', sans-serif;
   min-height: 100vh;
   overflow-x: hidden;
+}
+
+/* ── コート背景（アリーナ＆木目フロア） ─────────────── */
+.court-arena-bg {
+  background:
+    radial-gradient(ellipse 65% 75% at 50% 50%, rgba(255, 255, 255, 0.06) 0%, transparent 70%),
+    linear-gradient(90deg, #1b4d7e 0%, #24619b 36%, #1f2430 50%, #9b2c3b 64%, #7e1b29 100%);
+}
+
+.court-wood-floor {
+  background-color: #c88d52;
   background-image:
-    radial-gradient(ellipse 80% 50% at 50% -20%, rgba(59, 111, 212, 0.15) 0%, transparent 60%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.04) 0px,
+      rgba(255, 255, 255, 0.04) 24px,
+      rgba(90, 45, 10, 0.05) 24px,
+      rgba(90, 45, 10, 0.05) 48px
+    ),
     repeating-linear-gradient(
       0deg,
-      transparent,
-      transparent 60px,
-      rgba(30, 48, 88, 0.08) 60px,
-      rgba(30, 48, 88, 0.08) 61px
+      rgba(255, 235, 200, 0.04) 0px,
+      rgba(255, 235, 200, 0.04) 3px,
+      rgba(60, 30, 5, 0.04) 3px,
+      rgba(60, 30, 5, 0.04) 6px
+    ),
+    linear-gradient(180deg, rgba(255, 232, 195, 0.16) 0%, rgba(165, 100, 45, 0.12) 100%);
+  box-shadow:
+    inset 0 0 60px rgba(45, 20, 0, 0.28),
+    0 20px 50px rgba(0, 0, 0, 0.45);
+}
+
+/* センターネットのメッシュ */
+.court-net-mesh {
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.35) 0px,
+      rgba(255, 255, 255, 0.35) 1px,
+      transparent 1px,
+      transparent 8px
     ),
     repeating-linear-gradient(
       90deg,
-      transparent,
-      transparent 60px,
-      rgba(30, 48, 88, 0.08) 60px,
-      rgba(30, 48, 88, 0.08) 61px
+      rgba(255, 255, 255, 0.35) 0px,
+      rgba(255, 255, 255, 0.35) 1px,
+      transparent 1px,
+      transparent 8px
     );
 }
 
-/* RPGフォントスタイル */
-.game-title {
-  font-weight: 900;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  background: linear-gradient(135deg, #ffd700 0%, #ffaa00 40%, #ff6600 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 0 12px rgba(255, 180, 0, 0.4));
+/* ── トレーディングカード枠（ランク別メタリック） ───────── */
+.tcard-splus {
+  background: linear-gradient(155deg, #f8d775 0%, #b8861e 35%, #5c3f08 65%, #e5b84b 100%);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 224, 128, 0.45);
 }
 
-/* ヘックスバッジ */
-.hex-badge {
-  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+.tcard-s {
+  background: linear-gradient(155deg, #e2e8f0 0%, #8a95a8 35%, #3f4756 65%, #cbd5e1 100%);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(226, 232, 240, 0.3);
 }
 
-/* スタープログレスバー */
+.tcard-sminus {
+  background: linear-gradient(155deg, #e7a474 0%, #9b5a2e 38%, #4d2912 68%, #d48957 100%);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(231, 164, 116, 0.3);
+}
+
+/* ステータスプログレスバー */
 .stat-bar {
   height: 6px;
   border-radius: 3px;
-  background: rgba(30, 48, 88, 0.6);
+  background: rgba(255, 255, 255, 0.08);
   overflow: hidden;
   position: relative;
-}
-
-.stat-bar::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: repeating-linear-gradient(
-    90deg,
-    transparent,
-    transparent 10px,
-    rgba(255, 255, 255, 0.04) 10px,
-    rgba(255, 255, 255, 0.04) 11px
-  );
 }
 
 .stat-bar-fill {
   height: 100%;
   border-radius: 3px;
-  transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
-  position: relative;
-  z-index: 1;
-}
-
-/* ランクカード：金縁グロー */
-.rank-splus-card {
-  border-color: rgba(255, 215, 0, 0.4) !important;
-  box-shadow:
-    0 0 20px rgba(255, 180, 0, 0.15),
-    inset 0 0 40px rgba(255, 180, 0, 0.03);
-}
-.rank-splus-card::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(135deg,
-    rgba(255, 215, 0, 0.06) 0%,
-    transparent 50%,
-    rgba(255, 150, 0, 0.04) 100%
-  );
-  pointer-events: none;
-}
-
-.rank-s-card {
-  border-color: rgba(148, 163, 184, 0.35) !important;
-  box-shadow: 0 0 12px rgba(148, 163, 184, 0.08);
-}
-
-.rank-sminus-card {
-  border-color: rgba(251, 146, 60, 0.3) !important;
-  box-shadow: 0 0 12px rgba(251, 146, 60, 0.08);
-}
-
-/* ドロップゾーンのハイライト */
-.drop-zone-active {
-  border-color: rgba(74, 143, 255, 0.6) !important;
-  box-shadow:
-    0 0 0 1px rgba(74, 143, 255, 0.3),
-    inset 0 0 30px rgba(74, 143, 255, 0.1) !important;
-}
-
-/* 選手カードホバー */
-.player-card-hover {
-  transition: all 0.25s ease;
-}
-.player-card-hover:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
-}
-
-/* ネオングロー */
-.neon-blue { box-shadow: 0 0 12px rgba(74, 143, 255, 0.5); }
-.neon-gold { box-shadow: 0 0 12px rgba(255, 215, 0, 0.4); }
-.neon-cyan { box-shadow: 0 0 10px rgba(0, 212, 255, 0.4); }
-
-/* スキャンラインアニメーション */
-@keyframes scanline {
-  0% { transform: translateY(-100%); }
-  100% { transform: translateY(100vh); }
-}
-
-@keyframes pulse-glow {
-  0%, 100% { opacity: 0.6; }
-  50% { opacity: 1; }
-}
-
-@keyframes shimmer-gold {
-  0% { background-position: -200% center; }
-  100% { background-position: 200% center; }
-}
-
-.animate-pulse-glow {
-  animation: pulse-glow 2s ease-in-out infinite;
-}
-
-.shimmer-gold-anim {
-  background: linear-gradient(90deg,
-    transparent 0%,
-    rgba(255, 215, 0, 0.2) 50%,
-    transparent 100%
-  );
-  background-size: 200% 100%;
-  animation: shimmer-gold 3s ease infinite;
+  transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 /* スクロールバー */
-::-webkit-scrollbar { width: 5px; height: 5px; }
-::-webkit-scrollbar-track { background: var(--bg-panel); }
-::-webkit-scrollbar-thumb { background: var(--border-primary); border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: var(--border-glow); }
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: #14151b; }
+::-webkit-scrollbar-thumb { background: #2f3444; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #4b5268; }
 
-/* select-none */
 .select-none {
   user-select: none;
   -webkit-user-select: none;
 }
 
-/* ポジションバー左縁 */
-.pos-ws { border-left: 3px solid #f87171; }
-.pos-mb { border-left: 3px solid #a78bfa; }
-.pos-s { border-left: 3px solid #38bdf8; }
-
-/* テーブルゼブラ */
-.table-row-even { background: rgba(13, 20, 38, 0.6); }
-.table-row-odd { background: rgba(17, 28, 53, 0.4); }
+/* 図鑑テーブルゼブラ */
+.table-row-even { background: rgba(24, 26, 33, 0.75); }
+.table-row-odd { background: rgba(32, 35, 45, 0.55); }

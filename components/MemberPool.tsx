@@ -1,22 +1,26 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { useDroppable } from '@dnd-kit/core';
-import { Player, POSITION_ORDER, RANK_ORDER, getPlayerReading } from '@/data/players';
+import { Player, Position, POSITION_ORDER, RANK_ORDER, getPlayerReading } from '@/data/players';
 import { PlayerCard } from './PlayerCard';
-import { Users2, Package } from 'lucide-react';
+import { Users2 } from 'lucide-react';
 
 interface MemberPoolProps {
   players: Player[];
 }
 
-const POS_LABELS: Record<string, string> = {
-  WS: 'Wing Spiker',
-  MB: 'Middle Blocker',
-  Se: 'Setter',
-};
+type FilterTab = 'ALL' | Position;
+
+const TABS: { key: FilterTab; label: string }[] = [
+  { key: 'ALL', label: 'ALL' },
+  { key: 'WS', label: 'WS' },
+  { key: 'MB', label: 'MB' },
+  { key: 'Se', label: 'Se' },
+];
 
 export const MemberPool: React.FC<MemberPoolProps> = ({ players }) => {
+  const [activeTab, setActiveTab] = useState<FilterTab>('ALL');
   const { setNodeRef, isOver } = useDroppable({ id: 'pool' });
 
   const sortedPlayers = [...players].sort((a, b) => {
@@ -31,89 +35,69 @@ export const MemberPool: React.FC<MemberPoolProps> = ({ players }) => {
     return getPlayerReading(a).localeCompare(getPlayerReading(b), 'ja');
   });
 
-  // ポジション別グループ化
-  const groups = ['WS', 'MB', 'Se'].map(pos => ({
-    pos,
-    players: sortedPlayers.filter(p => p.position === pos),
-  })).filter(g => g.players.length > 0);
+  const filteredPlayers =
+    activeTab === 'ALL'
+      ? sortedPlayers
+      : sortedPlayers.filter((p) => p.position === activeTab);
 
-  const posHeaderColor: Record<string, string> = {
-    WS: 'text-red-400 border-red-400/30',
-    MB: 'text-purple-400 border-purple-400/30',
-    Se: 'text-cyan-400 border-cyan-400/30',
-  };
+  const countByTab = (tab: FilterTab) =>
+    tab === 'ALL' ? players.length : players.filter((p) => p.position === tab).length;
 
   return (
-    <div className="flex flex-col gap-3 w-full">
-      {/* ヘッダー */}
-      <div className="flex items-center justify-between border-b border-[#1e3058]/60 pb-2">
-        <div className="flex items-center gap-2.5">
-          <div className="relative w-6 h-6 flex items-center justify-center">
-            <div className="absolute inset-0 bg-emerald-500/10 rounded border border-emerald-500/30" />
-            <Package className="w-3.5 h-3.5 text-emerald-400 relative z-10" />
+    <section
+      ref={setNodeRef}
+      className={`
+        w-full bg-[#15171e] border-t transition-colors duration-200
+        ${isOver ? 'border-emerald-400 bg-emerald-950/25' : 'border-[#2a2e3b]'}
+      `}
+    >
+      <div className="max-w-[1520px] mx-auto px-4 md:px-6 pt-2.5 pb-3">
+        {/* タブバー */}
+        <div className="flex items-center justify-between gap-3 mb-2.5">
+          <div className="flex items-center gap-1">
+            {TABS.map((tab) => {
+              const isActive = activeTab === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setActiveTab(tab.key)}
+                  className={`
+                    px-3.5 py-1.5 text-xs font-black tracking-wider rounded-t-md border-b-2 transition-colors cursor-pointer
+                    ${isActive
+                      ? 'bg-[#222632] text-white border-amber-400'
+                      : 'text-neutral-400 border-transparent hover:text-neutral-200 hover:bg-[#1c1f29]'
+                    }
+                  `}
+                >
+                  {tab.label}
+                  <span className="ml-1.5 text-[10px] font-mono opacity-75">
+                    {countByTab(tab.key)}
+                  </span>
+                </button>
+              );
+            })}
           </div>
-          <div>
-            <p className="text-[9px] font-bold tracking-[0.2em] uppercase text-[#445577]">Available</p>
-            <h2 className="font-black text-white text-sm tracking-wider">選手控室</h2>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <Users2 className="w-3.5 h-3.5 text-[#445577]" />
-          <span className="text-[11px] font-black font-mono text-emerald-300 border border-emerald-500/30 bg-emerald-500/8 px-2.5 py-0.5 rounded">
-            {players.length}名
-          </span>
-        </div>
-      </div>
 
-      {/* ドロップエリア */}
-      <div
-        ref={setNodeRef}
-        className={`
-          flex-1 p-4 rounded-xl border transition-all duration-300 min-h-[460px]
-          ${isOver
-            ? 'border-emerald-500/50 bg-emerald-500/5 shadow-[inset_0_0_30px_rgba(16,185,129,0.08)]'
-            : 'border-[#1e3058] bg-[#0d1426]/50'
-          }
-        `}
-      >
-        {sortedPlayers.length === 0 ? (
-          <div className="flex flex-col items-center justify-center min-h-[360px] text-[#445577] gap-3">
-            <div className="w-16 h-16 rounded-full border border-dashed border-[#1e3058] flex items-center justify-center">
-              <Users2 className="w-7 h-7 opacity-40" />
-            </div>
-            <div className="text-center">
-              <p className="text-sm font-bold tracking-wider">ALL DEPLOYED</p>
-              <p className="text-[11px] opacity-70 mt-1">全選手が編成されています</p>
-            </div>
+          <div className="hidden sm:flex items-center gap-2 text-[11px] text-neutral-400">
+            <Users2 className="w-3.5 h-3.5" />
+            <span>控え室（ドラッグでコートへ配置・クリックで詳細）</span>
+          </div>
+        </div>
+
+        {/* 横スクロール 選手ドック */}
+        {filteredPlayers.length === 0 ? (
+          <div className="h-[152px] rounded-xl border border-dashed border-[#2b2f3d] bg-[#121318] flex items-center justify-center text-xs text-neutral-500">
+            該当ポジションの選手は全員コートに配置されています
           </div>
         ) : (
-          <div className="flex flex-col gap-5">
-            {groups.map(({ pos, players: groupPlayers }) => (
-              <div key={pos}>
-                {/* ポジショングループ見出し */}
-                <div className={`flex items-center gap-2 mb-2.5 pb-1.5 border-b ${posHeaderColor[pos]}`}>
-                  <span className={`text-[10px] font-black tracking-[0.2em] uppercase ${posHeaderColor[pos].split(' ')[0]}`}>
-                    {pos}
-                  </span>
-                  <span className="text-[10px] text-[#445577] font-medium">
-                    {POS_LABELS[pos]}
-                  </span>
-                  <span className={`ml-auto text-[9px] font-mono font-bold ${posHeaderColor[pos].split(' ')[0]}`}>
-                    ×{groupPlayers.length}
-                  </span>
-                </div>
-
-                {/* 選手カードグリッド */}
-                <div className="grid grid-cols-1 xl:grid-cols-2 gap-2">
-                  {groupPlayers.map(p => (
-                    <PlayerCard key={p.id} player={p} />
-                  ))}
-                </div>
-              </div>
+          <div className="flex items-stretch gap-2.5 overflow-x-auto pb-2 pt-1">
+            {filteredPlayers.map((p) => (
+              <PlayerCard key={p.id} player={p} variant="dock" />
             ))}
           </div>
         )}
       </div>
-    </div>
+    </section>
   );
 };

@@ -3,15 +3,18 @@
 import React, { useState, useEffect } from 'react';
 import {
   DndContext,
+  DragOverlay,
   useSensor,
   useSensors,
   PointerSensor,
+  DragStartEvent,
   DragEndEvent,
 } from '@dnd-kit/core';
 import { useTeamStore } from '@/store/useTeamStore';
 import { calculateTeamPower, calculateMatchBalance } from '@/lib/teamPower';
 import { MemberPool } from '@/components/MemberPool';
 import { TeamZone } from '@/components/TeamZone';
+import { PlayerCard } from '@/components/PlayerCard';
 import { PlayerListModal } from '@/components/PlayerListModal';
 import * as Dialog from '@radix-ui/react-dialog';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -22,16 +25,13 @@ import {
   X,
   AlertTriangle,
   CheckCircle2,
-  Sword,
-  Shield,
-  Users,
-  Flame,
 } from 'lucide-react';
 
 export default function Home() {
   const [mounted, setMounted] = useState(false);
   const [isResetOpen, setIsResetOpen] = useState(false);
   const [isRosterOpen, setIsRosterOpen] = useState(false);
+  const [activeId, setActiveId] = useState<string | null>(null);
 
   const { players, movePlayer, resetAll, shuffleTeams, syncPlayers, toast, clearToast } = useTeamStore();
 
@@ -48,18 +48,15 @@ export default function Home() {
   }, [toast, clearToast]);
 
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 8 } })
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } })
   );
 
   if (!mounted) {
     return (
-      <div className="min-h-screen bg-[#070b14] flex items-center justify-center">
-        <div className="flex flex-col items-center gap-4">
-          <div className="relative w-16 h-16">
-            <div className="absolute inset-0 border-4 border-blue-500/20 rounded-full"></div>
-            <div className="absolute inset-0 border-4 border-t-blue-500 rounded-full animate-spin"></div>
-          </div>
-          <p className="text-blue-300 text-sm font-bold tracking-widest uppercase">Loading...</p>
+      <div className="min-h-screen bg-[#121318] flex items-center justify-center">
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-10 h-10 border-4 border-white/15 border-t-amber-400 rounded-full animate-spin" />
+          <p className="text-neutral-400 text-xs font-bold tracking-widest uppercase">Loading...</p>
         </div>
       </div>
     );
@@ -74,74 +71,87 @@ export default function Home() {
   const hasAnyTeam = powerA !== null || powerB !== null;
   const { rateA, rateB } = calculateMatchBalance(powerA, powerB);
 
+  const activePlayer = activeId ? players.find((p) => p.id === activeId) ?? null : null;
+
+  const handleDragStart = (event: DragStartEvent) => {
+    setActiveId(event.active.id as string);
+  };
+
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
+    setActiveId(null);
     if (!over) return;
     movePlayer(active.id as string, over.id as 'pool' | 'teamA' | 'teamB');
   };
 
   return (
-    <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
-      <main className="min-h-screen bg-[#070b14] text-[#e8eaf6] flex flex-col relative overflow-hidden select-none">
+    <DndContext
+      sensors={sensors}
+      onDragStart={handleDragStart}
+      onDragEnd={handleDragEnd}
+      onDragCancel={() => setActiveId(null)}
+    >
+      <main className="min-h-screen bg-[#121318] text-[#f4f4f6] flex flex-col select-none">
 
-        {/* ── 背景装飾 ────────────────────────── */}
-        <div className="pointer-events-none fixed inset-0 z-0">
-          {/* 上部グロー */}
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[900px] h-[400px] bg-blue-600/8 blur-[120px] rounded-full" />
-          {/* 左ブルー */}
-          <div className="absolute top-1/3 -left-32 w-64 h-64 bg-blue-800/12 blur-[80px] rounded-full" />
-          {/* 右パープル */}
-          <div className="absolute bottom-1/4 -right-32 w-64 h-64 bg-purple-800/10 blur-[80px] rounded-full" />
-        </div>
+        {/* ── ヘッダー＆VS勝率ゲージ ─────────────────── */}
+        <header className="relative z-20 bg-[#14161d] border-b border-[#2a2e3b]">
+          <div className="max-w-[1520px] mx-auto px-4 md:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
 
-        {/* ── ヘッダー ────────────────────────── */}
-        <header className="relative z-20 border-b border-[#1e3058] bg-[#070b14]/95 backdrop-blur-xl">
-          {/* ゴールドライン */}
-          <div className="h-0.5 bg-gradient-to-r from-transparent via-yellow-500/60 to-transparent" />
+            {/* 左：ロゴ */}
+            <div className="flex flex-col leading-none">
+              <h1 className="text-xl md:text-2xl font-black italic tracking-tight text-white">
+                THE SPIKE
+              </h1>
+              <span className="text-[10px] font-bold tracking-[0.26em] text-neutral-400 uppercase mt-0.5">
+                Team Manager
+              </span>
+            </div>
 
-          <div className="max-w-[1800px] mx-auto px-6 py-3 flex items-center justify-between gap-4">
-            {/* ロゴ */}
-            <div className="flex items-center gap-4">
-              <div className="relative w-10 h-10 flex items-center justify-center">
-                <div className="absolute inset-0 bg-yellow-500/10 rounded-lg border border-yellow-500/30 rotate-45 scale-75" />
-                <Sword className="w-5 h-5 text-yellow-400 relative z-10" />
+            {/* 中央：VS WIN-RATE GAUGE */}
+            <div className="order-3 lg:order-2 w-full lg:w-[480px] xl:w-[540px] flex flex-col gap-1">
+              <div className="flex items-center justify-between text-[10px] font-bold tracking-widest uppercase">
+                <span className="text-sky-400 font-mono">
+                  TEAM A <span className="text-white text-xs ml-1">{powerA ?? 'N/A'}</span>
+                </span>
+                <span className="text-neutral-500 text-[9px]">VS WIN-RATE GAUGE</span>
+                <span className="text-rose-400 font-mono">
+                  <span className="text-white text-xs mr-1">{powerB ?? 'N/A'}</span> TEAM B
+                </span>
               </div>
-              <div>
-                <h1 className="game-title text-xl md:text-2xl">
-                  THE SPIKE
-                </h1>
-                <p className="text-[10px] text-[#445577] font-bold tracking-[0.2em] uppercase">
-                  Team Manager
-                </p>
+
+              <div className="relative h-6 rounded-md overflow-hidden bg-[#1e212b] border border-[#2f3444] flex items-center">
+                {/* TEAM A ゲージ */}
+                <div
+                  className="h-full bg-gradient-to-r from-blue-700 to-sky-500 transition-all duration-500 ease-out flex items-center pl-2.5"
+                  style={{ width: `${hasAnyTeam ? rateA : 50}%` }}
+                >
+                  <span className="text-[11px] font-mono font-black text-white drop-shadow">
+                    {hasAnyTeam ? `${rateA}%` : '50%'}
+                  </span>
+                </div>
+
+                {/* TEAM B ゲージ */}
+                <div
+                  className="h-full bg-gradient-to-l from-red-700 to-rose-500 transition-all duration-500 ease-out flex items-center justify-end pr-2.5"
+                  style={{ width: `${hasAnyTeam ? rateB : 50}%` }}
+                >
+                  <span className="text-[11px] font-mono font-black text-white drop-shadow">
+                    {hasAnyTeam ? `${rateB}%` : '50%'}
+                  </span>
+                </div>
+
+                {/* 中央 VS バッジ */}
+                <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 px-2 py-0.5 rounded bg-[#14161d] border border-[#3a4054] text-[10px] font-black italic text-white shadow">
+                  VS
+                </div>
               </div>
             </div>
 
-            {/* ステータスバー */}
-            <div className="hidden lg:flex items-center gap-6">
-              <div className="flex items-center gap-2 text-xs">
-                <Users className="w-4 h-4 text-blue-400" />
-                <span className="text-[#8899bb]">選手数</span>
-                <span className="font-bold text-white">{players.length}</span>
-              </div>
-              <div className="w-px h-5 bg-[#1e3058]" />
-              <div className="flex items-center gap-2 text-xs">
-                <Flame className="w-4 h-4 text-orange-400" />
-                <span className="text-[#8899bb]">編成済</span>
-                <span className="font-bold text-orange-300">{teamAPlayers.length + teamBPlayers.length}</span>
-              </div>
-              <div className="w-px h-5 bg-[#1e3058]" />
-              <div className="flex items-center gap-2 text-xs">
-                <Shield className="w-4 h-4 text-emerald-400" />
-                <span className="text-[#8899bb]">控室</span>
-                <span className="font-bold text-emerald-300">{poolPlayers.length}</span>
-              </div>
-            </div>
-
-            {/* アクションボタン */}
-            <div className="flex items-center gap-2">
+            {/* 右：アクションボタン */}
+            <div className="order-2 lg:order-3 flex items-center gap-2">
               <button
                 onClick={() => setIsRosterOpen(true)}
-                className="flex items-center gap-1.5 px-4 py-2 text-[11px] font-bold rounded border border-[#1e3058] bg-[#0d1426]/80 text-[#8899bb] hover:border-blue-500/40 hover:text-blue-300 hover:bg-blue-500/5 transition-all duration-200 cursor-pointer tracking-wider uppercase"
+                className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-md border border-[#323747] bg-[#1d202b] text-neutral-200 hover:bg-[#272b39] hover:border-neutral-400 transition-colors cursor-pointer"
               >
                 <BookOpen className="w-3.5 h-3.5" />
                 図鑑
@@ -149,81 +159,101 @@ export default function Home() {
 
               <button
                 onClick={shuffleTeams}
-                className="flex items-center gap-1.5 px-4 py-2 text-[11px] font-bold rounded border border-blue-500/30 bg-blue-500/8 text-blue-400 hover:bg-blue-500/15 hover:border-blue-400/50 hover:text-blue-300 transition-all duration-200 cursor-pointer tracking-wider uppercase"
+                className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-md border border-sky-500/40 bg-sky-600/20 text-sky-200 hover:bg-sky-600/35 hover:border-sky-400 transition-colors cursor-pointer tracking-wider uppercase"
               >
                 <Shuffle className="w-3.5 h-3.5" />
-                Shuffle
+                SHUFFLE
               </button>
 
               <button
                 onClick={() => setIsResetOpen(true)}
-                className="flex items-center gap-1.5 px-4 py-2 text-[11px] font-bold rounded border border-red-500/25 bg-red-500/5 text-red-400 hover:bg-red-500/12 hover:border-red-400/40 transition-all duration-200 cursor-pointer tracking-wider uppercase"
+                className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-md border border-rose-500/35 bg-rose-600/15 text-rose-200 hover:bg-rose-600/30 hover:border-rose-400 transition-colors cursor-pointer tracking-wider uppercase"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                Reset
+                RESET
               </button>
             </div>
           </div>
-
-          <div className="h-px bg-gradient-to-r from-transparent via-[#1e3058] to-transparent" />
         </header>
 
-        {/* ── メインコンテンツ ─────────────────── */}
-        <div className="relative z-10 flex-1 max-w-[1800px] w-full mx-auto px-4 md:px-6 py-6 flex flex-col gap-6">
+        {/* ── メイン：バレーボールコートエリア ───────────── */}
+        <section className="flex-1 court-arena-bg relative flex items-center justify-center px-3 sm:px-6 md:px-10 py-5 md:py-7 overflow-hidden">
+          <div className="w-full max-w-[1380px] relative">
+            {/* 木目コート本体 */}
+            <div className="relative court-wood-floor rounded-lg border-[3px] border-white/90 overflow-visible">
 
-          {/* ページタイトル */}
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-2">
-              <div className="w-1 h-8 bg-gradient-to-b from-yellow-400 to-orange-500 rounded-full" />
-              <div>
-                <h2 className="text-lg font-black text-white tracking-wide">チーム編成</h2>
-                <p className="text-[10px] text-[#445577] tracking-widest uppercase">Battle Formation</p>
+              {/* 左右の3mアタックライン（デスクトップ表示） */}
+              <div className="hidden md:block pointer-events-none absolute top-0 bottom-0 left-[33.3%] w-[2px] bg-white/75" />
+              <div className="hidden md:block pointer-events-none absolute top-0 bottom-0 right-[33.3%] w-[2px] bg-white/75" />
+
+              {/* センターネット（デスクトップ：縦ネット） */}
+              <div className="hidden md:flex pointer-events-none absolute -top-3 -bottom-3 left-1/2 -translate-x-1/2 w-5 z-20 flex-col items-center justify-between">
+                {/* 上ポール */}
+                <div className="w-3.5 h-3.5 rounded-full bg-neutral-200 border-2 border-neutral-800 shadow-md" />
+                {/* ネット本体 */}
+                <div className="flex-1 w-4 court-net-mesh bg-black/25 border-x-2 border-white/90 shadow-[0_0_16px_rgba(0,0,0,0.45)]" />
+                {/* 下ポール */}
+                <div className="w-3.5 h-3.5 rounded-full bg-neutral-200 border-2 border-neutral-800 shadow-md" />
+              </div>
+
+              {/* チームA（左コート） / チームB（右コート） */}
+              <div className="grid grid-cols-1 md:grid-cols-2 relative z-10">
+                <div className="border-b-2 md:border-b-0 border-white/80">
+                  <TeamZone
+                    zone="teamA"
+                    players={teamAPlayers}
+                    onRemovePlayer={(id) => movePlayer(id, 'pool')}
+                  />
+                </div>
+                <div>
+                  <TeamZone
+                    zone="teamB"
+                    players={teamBPlayers}
+                    onRemovePlayer={(id) => movePlayer(id, 'pool')}
+                  />
+                </div>
               </div>
             </div>
-            <div className="flex-1 h-px bg-gradient-to-r from-[#1e3058]/80 to-transparent" />
           </div>
+        </section>
 
-          {/* 3カラムレイアウト: チームA | 控室 | チームB */}
-          <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr_340px] gap-6 items-start">
+        {/* ── 下部：選手控え室ドック ─────────────────── */}
+        <MemberPool players={poolPlayers} />
 
-            {/* チームA */}
-            <TeamZone zone="teamA" players={teamAPlayers} winRate={hasAnyTeam ? rateA : null} />
+        {/* ── ドラッグ中オーバーレイ ─────────────────── */}
+        <DragOverlay dropAnimation={null}>
+          {activePlayer ? <PlayerCard player={activePlayer} variant="court" isOverlay /> : null}
+        </DragOverlay>
 
-            {/* 選手控室（中央・メイン） */}
-            <MemberPool players={poolPlayers} />
-
-            {/* チームB */}
-            <TeamZone zone="teamB" players={teamBPlayers} winRate={hasAnyTeam ? rateB : null} />
-          </div>
-        </div>
-
-        {/* ── 選手一覧モーダル ──────────────────── */}
+        {/* ── 選手一覧モーダル（図鑑） ───────────────── */}
         <PlayerListModal players={players} isOpen={isRosterOpen} onOpenChange={setIsRosterOpen} />
 
-        {/* ── リセット確認ダイアログ ─────────────── */}
+        {/* ── リセット確認ダイアログ ─────────────────── */}
         <Dialog.Root open={isResetOpen} onOpenChange={setIsResetOpen}>
           <Dialog.Portal>
-            <Dialog.Overlay className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 animate-in fade-in duration-200" />
-            <Dialog.Content className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[90vw] max-w-md bg-[#0d1426] border border-[#1e3058] rounded-xl p-6 shadow-2xl z-50 animate-in fade-in-0 zoom-in-95 duration-200 focus:outline-none">
-              <div className="h-0.5 bg-gradient-to-r from-red-500/50 to-transparent mb-5 -mx-6 -mt-6 rounded-t-xl" />
-              <div className="flex items-center gap-3 mb-4">
-                <AlertTriangle className="w-6 h-6 text-red-400 shrink-0" />
-                <Dialog.Title className="font-black text-white text-lg tracking-wide">
+            <Dialog.Overlay className="fixed inset-0 bg-black/75 backdrop-blur-xs z-50" />
+            <Dialog.Content className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[90vw] max-w-md bg-[#181a21] border border-[#2f3444] rounded-xl p-6 shadow-2xl z-50 focus:outline-none">
+              <div className="flex items-center gap-3 mb-3">
+                <AlertTriangle className="w-5 h-5 text-rose-400 shrink-0" />
+                <Dialog.Title className="font-black text-white text-base tracking-wide">
                   編成リセット
                 </Dialog.Title>
               </div>
-              <Dialog.Description className="text-[#8899bb] text-sm leading-relaxed mb-6">
-                全選手を「選手控室」へ戻します。この操作は取り消せません。
+              <Dialog.Description className="text-neutral-400 text-sm leading-relaxed mb-6">
+                全選手を「控え室」へ戻します。この操作は取り消せません。
               </Dialog.Description>
               <div className="flex gap-3 justify-end">
                 <Dialog.Close asChild>
-                  <button className="px-5 py-2 text-xs font-bold text-[#8899bb] hover:text-white transition-colors cursor-pointer tracking-wider uppercase">
+                  <button className="px-4 py-2 text-xs font-bold text-neutral-400 hover:text-white transition-colors cursor-pointer uppercase">
                     Cancel
                   </button>
                 </Dialog.Close>
                 <button
-                  onClick={() => { resetAll(); setIsResetOpen(false); }}
-                  className="px-5 py-2 text-xs font-bold rounded border border-red-500/40 bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white hover:border-red-500 transition-all duration-200 cursor-pointer tracking-wider uppercase"
+                  onClick={() => {
+                    resetAll();
+                    setIsResetOpen(false);
+                  }}
+                  className="px-4 py-2 text-xs font-bold rounded-md border border-rose-500/40 bg-rose-600/20 text-rose-200 hover:bg-rose-600 hover:text-white transition-colors cursor-pointer uppercase"
                 >
                   Reset All
                 </button>
@@ -232,33 +262,36 @@ export default function Home() {
           </Dialog.Portal>
         </Dialog.Root>
 
-        {/* ── トースト通知 ──────────────────────── */}
+        {/* ── トースト通知 ─────────────────────────── */}
         <AnimatePresence>
           {toast && (
             <motion.div
-              initial={{ opacity: 0, y: 60, scale: 0.9 }}
+              initial={{ opacity: 0, y: 40, scale: 0.95 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 30, scale: 0.95 }}
-              transition={{ duration: 0.3, ease: 'easeOut' }}
-              className="fixed bottom-6 right-6 z-50 max-w-sm"
+              exit={{ opacity: 0, y: 20, scale: 0.95 }}
+              transition={{ duration: 0.22 }}
+              className="fixed bottom-5 right-5 z-50 max-w-sm"
             >
-              <div className={`flex items-start gap-3 p-4 rounded-lg border backdrop-blur-xl shadow-2xl ${
-                toast.type === 'error'
-                  ? 'bg-red-950/80 border-red-500/30'
-                  : 'bg-[#0d1426]/95 border-blue-500/30'
-              }`}>
-                {toast.type === 'error'
-                  ? <AlertTriangle className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
-                  : <CheckCircle2 className="w-5 h-5 text-blue-400 shrink-0 mt-0.5" />
-                }
+              <div
+                className={`flex items-start gap-3 px-4 py-3 rounded-lg border shadow-2xl ${
+                  toast.type === 'error'
+                    ? 'bg-rose-950/95 border-rose-500/40'
+                    : 'bg-[#181a21]/95 border-[#383e52]'
+                }`}
+              >
+                {toast.type === 'error' ? (
+                  <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                ) : (
+                  <CheckCircle2 className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
+                )}
                 <div className="flex-1">
-                  <p className="font-bold text-xs text-white mb-0.5">
-                    {toast.type === 'error' ? 'ERROR' : 'NOTICE'}
-                  </p>
-                  <p className="text-[11px] text-[#8899bb] leading-relaxed">{toast.message}</p>
+                  <p className="text-xs font-bold text-white leading-relaxed">{toast.message}</p>
                 </div>
-                <button onClick={clearToast} className="p-0.5 hover:bg-white/10 rounded transition-all cursor-pointer">
-                  <X className="w-4 h-4 text-[#445577] hover:text-white" />
+                <button
+                  onClick={clearToast}
+                  className="p-0.5 hover:bg-white/10 rounded transition-colors cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5 text-neutral-400 hover:text-white" />
                 </button>
               </div>
             </motion.div>

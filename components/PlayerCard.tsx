@@ -150,6 +150,9 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({ player, compact = false 
                       : <><Venus className="w-2.5 h-2.5 text-pink-400" /><span>女</span></>
                     }
                   </span>
+                  <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded border border-amber-500/30 bg-amber-500/10 text-amber-300">
+                    SKL {player.skillScore}
+                  </span>
                   <span className="text-[9px] font-mono text-[#445577] ml-auto">{player.height}cm</span>
                 </div>
               </div>

@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { useDroppable } from '@dnd-kit/core';
-import { Player, POSITION_ORDER } from '@/data/players';
+import { Player, POSITION_ORDER, RANK_ORDER, getPlayerReading } from '@/data/players';
 import { PlayerCard } from './PlayerCard';
 import { Users2, Package } from 'lucide-react';
 
@@ -23,7 +23,12 @@ export const MemberPool: React.FC<MemberPoolProps> = ({ players }) => {
     const orderA = POSITION_ORDER[a.position];
     const orderB = POSITION_ORDER[b.position];
     if (orderA !== orderB) return orderA - orderB;
-    return a.id.localeCompare(b.id);
+
+    const rankA = RANK_ORDER[a.rank];
+    const rankB = RANK_ORDER[b.rank];
+    if (rankA !== rankB) return rankA - rankB;
+
+    return getPlayerReading(a).localeCompare(getPlayerReading(b), 'ja');
   });
 
   // ポジション別グループ化

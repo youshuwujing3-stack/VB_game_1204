@@ -31,6 +31,27 @@ export type Player = {
 // ポジション順（WS → MB → Se）のソート用定数
 export const POSITION_ORDER: Record<Position, number> = { WS: 0, MB: 1, Se: 2 };
 
+// ランク順（S+ → S → S-）のソート用定数
+export const RANK_ORDER: Record<Rank, number> = { 'S+': 0, S: 1, 'S-': 2 };
+
+// 漢字名の50音順ソート用よみがなマップ（カタカナ名などはそのまま比較）
+const PLAYER_READINGS: Record<string, string> = {
+  有田沙良: 'ありたさら',
+  岩田力: 'いわたりき',
+  神谷大河: 'かみやたいが',
+  佐藤一翔: 'さとういっと',
+  白石優翔: 'しらいしゆうと',
+  雀煉華: 'すずめれんか',
+  青龍真一: 'せいりゅうしんいち',
+  橘昂: 'たちばなあきら',
+  西川蓮: 'にしかわれん',
+  氷川圭: 'ひかわけい',
+};
+
+export function getPlayerReading(player: Pick<Player, 'name'>): string {
+  return PLAYER_READINGS[player.name] ?? player.name;
+}
+
 export const INITIAL_PLAYERS: Omit<Player, 'zone'>[] = [
   // ── p01 ラウル ────────────────────────────
   {

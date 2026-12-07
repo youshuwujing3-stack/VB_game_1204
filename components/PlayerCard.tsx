@@ -171,6 +171,7 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({ player, compact = false 
                     <div className="bg-[#070b14]/60 rounded p-2 border border-[#1e3058]/50 flex flex-col gap-1.5">
                       {statConfigs.map((s, i) => {
                         const pct = getStatPercent(s.val.current, s.val.max);
+                        const isMax = s.val.current >= s.val.max;
                         return (
                           <div key={i} className="flex items-center gap-2 text-[10px]">
                             <span className="text-[#445577] w-8 font-bold shrink-0">{s.label}</span>
@@ -182,7 +183,12 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({ player, compact = false 
                                 className={`stat-bar-fill ${s.color}`}
                               />
                             </div>
-                            <span className="font-mono font-bold text-white w-8 text-right shrink-0">{s.val.current}</span>
+                            <span className="font-mono min-w-[56px] text-right shrink-0 whitespace-nowrap">
+                              <span className={isMax ? 'font-black text-yellow-400' : 'font-bold text-white'}>
+                                {isMax ? 'MAX' : s.val.current}
+                              </span>
+                              <span className="text-[#64748b]">/{s.val.max}</span>
+                            </span>
                           </div>
                         );
                       })}

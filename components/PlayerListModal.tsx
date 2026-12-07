@@ -158,22 +158,17 @@ export const PlayerListModal: React.FC<PlayerListModalProps> = ({ players, isOpe
                     <td className="px-4 py-3 text-[#8899bb]">{player.gender}</td>
                     <td className="px-4 py-3 font-mono text-[#8899bb]">{player.height}</td>
 
-                    <td className="px-4 py-3 font-mono">
-                      <span className="text-white font-bold">{player.attack.current}</span>
-                      <span className="text-[#1e3058]">/{player.attack.max}</span>
-                    </td>
-                    <td className="px-4 py-3 font-mono">
-                      <span className="text-white font-bold">{player.defense.current}</span>
-                      <span className="text-[#1e3058]">/{player.defense.max}</span>
-                    </td>
-                    <td className="px-4 py-3 font-mono">
-                      <span className="text-white font-bold">{player.speed.current}</span>
-                      <span className="text-[#1e3058]">/{player.speed.max}</span>
-                    </td>
-                    <td className="px-4 py-3 font-mono">
-                      <span className="text-white font-bold">{player.jump.current}</span>
-                      <span className="text-[#1e3058]">/{player.jump.max}</span>
-                    </td>
+                    {[player.attack, player.defense, player.speed, player.jump].map((stat, idx) => {
+                      const isMax = stat.current >= stat.max;
+                      return (
+                        <td key={idx} className="px-4 py-3 font-mono whitespace-nowrap">
+                          <span className={isMax ? 'text-yellow-400 font-black' : 'text-white font-bold'}>
+                            {isMax ? 'MAX' : stat.current}
+                          </span>
+                          <span className="text-[#64748b]">/{stat.max}</span>
+                        </td>
+                      );
+                    })}
 
                     <td className="px-4 py-3 text-center">
                       <span className="font-mono font-black text-blue-300">{player.skills.length}</span>

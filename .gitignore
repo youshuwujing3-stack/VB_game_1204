@@ -40,6 +40,8 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# local seminar materials & raw image folder
+# local seminar materials & copyrighted player images (keep local only)
 /ゼミ/
 /選手画像/
+/public/players/
+/public/bgm/

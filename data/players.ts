@@ -894,6 +894,82 @@ export const INITIAL_PLAYERS: Omit<Player, 'zone'>[] = [
     ]
   },
 
+  // 12月7日　追加(追加したという指示はAIに指示していない)
+  //追加選手の画像が適切ではない，AIに指示をする
+  // ── p24 マイク ──────────────────────────
+  {
+    id: 'p24',
+    name: 'マイク',
+    rank: 'S',
+    gender: '男',
+    height: 200,
+    position: 'MB',
+    image: '/players/%E3%83%9E%E3%82%A4%E3%82%AF.jpg',
+    attack: { current: 168, max: 168 },
+    defense: { current: 145, max: 160 },
+    speed: { current: 120, max: 165 },
+    jump: { current: 160, max: 160 },
+    skillScore: 60,
+    skills: [
+      {
+        name: 'タイヤ',
+        description:
+          'タイヤを体に巻いている間，スピードとジャンプ力が減少する．\n' +
+          'レシーブするとタイヤのゲージがチャージされ，味方チームのスタミナが10回復する．\n' +
+          'ゲージが最大まで溜まるとタイヤが切れ，攻撃力，ジャンプ力，スピードが増加する．\n' +
+          '「エリートルール」自身の個人スタミナを回復'
+      },
+      {
+        name: 'パワーバックアタック',
+        description:
+          'アタックラインの後方からスパイクした場合，ボールの威力が5.5増加する．'
+      },
+    ]
+  },
+
+  // ── p25 橘昂 ──────────────────────────
+  {
+    id: 'p25',
+    name: '橘昂',
+    rank: 'S',
+    gender: '男',
+    height: 194,
+    position: 'MB',
+    image: '/players/%E6%A9%98%E6%98%82.jpg',
+    attack: { current: 164, max: 174 },
+    defense: { current: 153, max: 163 },
+    speed: { current: 128, max: 163 },
+    jump: { current: 158, max: 168 },
+    skillScore: 70,
+    skills: [
+      {
+        name: '絶対防御',
+        description:
+          'スキルが発動中，ブロックに触れた攻撃に対して常にキルブロックを発動する．'
+      },
+      {
+        name: 'ソリットブロック',
+        description:
+          '操作されていない選手のブロクジャンプタイミングの正確度が向上する．'
+      },
+      {
+        name: 'パワーバックアタック',
+        description:
+          'アタックラインの後方からスパイクした場合，ボールの威力が5.5増加する．'
+      },
+      {
+        name: '素早い準備',
+        description:
+          'ブロックの準備速度が70%増加する．'
+      },
+      {
+        name: '迅速な準備',
+        description:
+          '得点および失点時に回復するスタミの量が25%増加する．'
+      },
+    ]
+  },
+
 
 
 

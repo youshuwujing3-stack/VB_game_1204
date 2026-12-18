@@ -32,6 +32,7 @@ export default function Home() {
   const [isResetOpen, setIsResetOpen] = useState(false);
   const [isRosterOpen, setIsRosterOpen] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [arduinoSynced, setArduinoSynced] = useState<boolean>(false);
 
   const { players, movePlayer, resetAll, shuffleTeams, syncPlayers, toast, clearToast } = useTeamStore();
 
@@ -51,6 +52,34 @@ export default function Home() {
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } })
   );
 
+  const poolPlayers = players.filter((p) => p.zone === 'pool');
+  const teamAPlayers = players.filter((p) => p.zone === 'teamA');
+  const teamBPlayers = players.filter((p) => p.zone === 'teamB');
+
+  const powerA = calculateTeamPower(teamAPlayers);
+  const powerB = calculateTeamPower(teamBPlayers);
+  const hasAnyTeam = powerA !== null || powerB !== null;
+  const { rateA, rateB, angle } = calculateMatchBalance(powerA, powerB);
+
+  // 編成・戦力が変わるたびに Mac のサーバ（/api/meter）経由で Arduino（192.168.4.1）へ即時送信
+  useEffect(() => {
+    if (!mounted) return;
+    fetch('/api/meter', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ powerA, powerB }),
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        if (typeof data.arduinoSynced === 'boolean') {
+          setArduinoSynced(data.arduinoSynced);
+        }
+      })
+      .catch(() => {
+        setArduinoSynced(false);
+      });
+  }, [mounted, powerA, powerB]);
+
   if (!mounted) {
     return (
       <div className="min-h-screen bg-[#121318] flex items-center justify-center">
@@ -61,15 +90,6 @@ export default function Home() {
       </div>
     );
   }
-
-  const poolPlayers = players.filter((p) => p.zone === 'pool');
-  const teamAPlayers = players.filter((p) => p.zone === 'teamA');
-  const teamBPlayers = players.filter((p) => p.zone === 'teamB');
-
-  const powerA = calculateTeamPower(teamAPlayers);
-  const powerB = calculateTeamPower(teamBPlayers);
-  const hasAnyTeam = powerA !== null || powerB !== null;
-  const { rateA, rateB } = calculateMatchBalance(powerA, powerB);
 
   const activePlayer = activeId ? players.find((p) => p.id === activeId) ?? null : null;
 
@@ -113,7 +133,15 @@ export default function Home() {
                 <span className="text-sky-400 font-mono">
                   TEAM A <span className="text-white text-xs ml-1">{powerA ?? 'N/A'}</span>
                 </span>
-                <span className="text-neutral-500 text-[9px]">VS WIN-RATE GAUGE</span>
+                <span className="flex items-center gap-1.5 text-neutral-400 text-[9px] font-mono">
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      arduinoSynced ? 'bg-emerald-400' : 'bg-neutral-600'
+                    }`}
+                    title={arduinoSynced ? 'Arduino 接続中' : 'Arduino 未接続'}
+                  />
+                  <span>VS WIN-RATE • {hasAnyTeam ? `${angle}°` : '90°'}</span>
+                </span>
                 <span className="text-rose-400 font-mono">
                   <span className="text-white text-xs mr-1">{powerB ?? 'N/A'}</span> TEAM B
                 </span>

@@ -314,7 +314,7 @@ export const INITIAL_PLAYERS: Omit<Player, 'zone'>[] = [
     gender: '男',
     height: 193,
     position: 'MB',
-    image: '/players/%E3%82%AF%E3%83%AC%E3%83%BC%E3%83%AB.jpg',
+    image: '/players/%E3%82%AF%E3%83%AC%E3%83%BC%E3%83%AB_v2.jpg',
     attack: { current: 158, max: 168 },
     defense: { current: 153, max: 153 },
     speed: { current: 143, max: 153 },
@@ -991,7 +991,7 @@ export const INITIAL_PLAYERS: Omit<Player, 'zone'>[] = [
     ]
   },
 
-
-
+  // 12月9日以降の選手更新
+  // ── p26  ──────────────────────────
 
 ];

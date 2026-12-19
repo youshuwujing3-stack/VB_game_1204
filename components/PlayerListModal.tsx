@@ -7,11 +7,19 @@ import { X, Database, Sparkles, Shield, Zap, Award } from 'lucide-react';
 
 interface PlayerListModalProps {
   players: Player[];
+  teamAIds: string[];
+  teamBIds: string[];
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-export const PlayerListModal: React.FC<PlayerListModalProps> = ({ players, isOpen, onOpenChange }) => {
+export const PlayerListModal: React.FC<PlayerListModalProps> = ({
+  players,
+  teamAIds,
+  teamBIds,
+  isOpen,
+  onOpenChange,
+}) => {
   const sortedPlayers = [...players].sort((a, b) => {
     const orderA = POSITION_ORDER[a.position];
     const orderB = POSITION_ORDER[b.position];
@@ -42,20 +50,19 @@ export const PlayerListModal: React.FC<PlayerListModalProps> = ({ players, isOpe
     }
   };
 
-  const getZoneBadge = (zone: string) => {
-    switch (zone) {
-      case 'teamA': return 'text-blue-400 bg-blue-500/10 border-blue-500/25';
-      case 'teamB': return 'text-red-400 bg-red-500/10 border-red-500/25';
-      default:      return 'text-[#445577] bg-[#070b14] border-[#1e3058]';
+  const getPlayerStatus = (id: string) => {
+    const inA = teamAIds.includes(id);
+    const inB = teamBIds.includes(id);
+    if (inA && inB) {
+      return { label: 'Team A & B', cls: 'text-amber-300 bg-amber-500/15 border-amber-500/35' };
     }
-  };
-
-  const getZoneLabel = (zone: string) => {
-    switch (zone) {
-      case 'teamA': return 'Team A';
-      case 'teamB': return 'Team B';
-      default:      return '控室';
+    if (inA) {
+      return { label: 'Team A', cls: 'text-blue-400 bg-blue-500/10 border-blue-500/25' };
     }
+    if (inB) {
+      return { label: 'Team B', cls: 'text-red-400 bg-red-500/10 border-red-500/25' };
+    }
+    return { label: '控室', cls: 'text-[#445577] bg-[#070b14] border-[#1e3058]' };
   };
 
   return (
@@ -155,9 +162,14 @@ export const PlayerListModal: React.FC<PlayerListModalProps> = ({ players, isOpe
                     </td>
 
                     <td className="px-4 py-3">
-                      <span className={`text-[9px] font-bold px-2 py-0.5 rounded border ${getZoneBadge(player.zone)}`}>
-                        {getZoneLabel(player.zone)}
-                      </span>
+                      {(() => {
+                        const st = getPlayerStatus(player.id);
+                        return (
+                          <span className={`text-[9px] font-bold px-2 py-0.5 rounded border whitespace-nowrap ${st.cls}`}>
+                            {st.label}
+                          </span>
+                        );
+                      })()}
                     </td>
 
                     <td className="px-4 py-3 text-[#8899bb]">{player.gender}</td>

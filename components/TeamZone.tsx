@@ -110,6 +110,7 @@ export const TeamZone: React.FC<TeamZoneProps> = ({ zone, players, onRemovePlaye
               {player ? (
                 <PlayerCard
                   player={player}
+                  dragId={`${zone}:${player.id}`}
                   variant="court"
                   onRemove={onRemovePlayer ? () => onRemovePlayer(player.id) : undefined}
                 />

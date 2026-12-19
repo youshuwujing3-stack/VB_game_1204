@@ -8,6 +8,8 @@ import { Users2 } from 'lucide-react';
 
 interface MemberPoolProps {
   players: Player[];
+  teamAIds: string[];
+  teamBIds: string[];
 }
 
 type FilterTab = 'ALL' | Position;
@@ -19,7 +21,7 @@ const TABS: { key: FilterTab; label: string }[] = [
   { key: 'Se', label: 'Se' },
 ];
 
-export const MemberPool: React.FC<MemberPoolProps> = ({ players }) => {
+export const MemberPool: React.FC<MemberPoolProps> = ({ players, teamAIds, teamBIds }) => {
   const [activeTab, setActiveTab] = useState<FilterTab>('ALL');
   const { setNodeRef, isOver } = useDroppable({ id: 'pool' });
 
@@ -92,9 +94,20 @@ export const MemberPool: React.FC<MemberPoolProps> = ({ players }) => {
           </div>
         ) : (
           <div className="flex items-stretch gap-2.5 overflow-x-auto pb-2 pt-1">
-            {filteredPlayers.map((p) => (
-              <PlayerCard key={p.id} player={p} variant="dock" />
-            ))}
+            {filteredPlayers.map((p) => {
+              const badges: ('A' | 'B')[] = [];
+              if (teamAIds.includes(p.id)) badges.push('A');
+              if (teamBIds.includes(p.id)) badges.push('B');
+              return (
+                <PlayerCard
+                  key={p.id}
+                  player={p}
+                  dragId={`pool:${p.id}`}
+                  variant="dock"
+                  teamBadges={badges}
+                />
+              );
+            })}
           </div>
         )}
       </div>

@@ -43,5 +43,7 @@ next-env.d.ts
 # local seminar materials & copyrighted player images (keep local only)
 /ゼミ/
 /選手画像/
+/編成キャラ/
 /public/players/
+/public/sprites/
 /public/bgm/

@@ -10,20 +10,24 @@ import { Mars, Venus, X, Sparkles, Shield, Zap, Award } from 'lucide-react';
 
 interface PlayerCardProps {
   player: Player;
+  dragId?: string;
   variant?: 'court' | 'dock';
   isOverlay?: boolean;
+  teamBadges?: ('A' | 'B')[];
   onRemove?: () => void;
 }
 
 export const PlayerCard: React.FC<PlayerCardProps> = ({
   player,
+  dragId,
   variant = 'dock',
   isOverlay = false,
+  teamBadges,
   onRemove,
 }) => {
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
-    id: player.id,
+    id: dragId ?? player.id,
     disabled: isOverlay,
   });
 
@@ -131,6 +135,22 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({
 
           {/* ポートレート下部のグラデ */}
           <div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#171922] via-[#171922]/40 to-transparent pointer-events-none" />
+
+          {/* 編成済みチームバッジ（控え室ドック左上：A / B） */}
+          {!isCourt && teamBadges && teamBadges.length > 0 && (
+            <div className="absolute top-1.5 left-1.5 flex items-center gap-0.5 z-10">
+              {teamBadges.includes('A') && (
+                <span className="px-1 py-0.5 text-[8px] leading-none font-black rounded bg-blue-600 text-white border border-sky-300/70 shadow">
+                  A
+                </span>
+              )}
+              {teamBadges.includes('B') && (
+                <span className="px-1 py-0.5 text-[8px] leading-none font-black rounded bg-red-600 text-white border border-rose-300/70 shadow">
+                  B
+                </span>
+              )}
+            </div>
+          )}
 
           {/* ランクバッジ（右上） */}
           <span

@@ -16,6 +16,7 @@ import { MemberPool } from '@/components/MemberPool';
 import { TeamZone } from '@/components/TeamZone';
 import { PlayerCard } from '@/components/PlayerCard';
 import { PlayerListModal } from '@/components/PlayerListModal';
+import { MatchSimulation } from '@/components/MatchSimulation';
 import * as Dialog from '@radix-ui/react-dialog';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -34,7 +35,17 @@ export default function Home() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [arduinoSynced, setArduinoSynced] = useState<boolean>(false);
 
-  const { players, movePlayer, resetAll, shuffleTeams, syncPlayers, toast, clearToast } = useTeamStore();
+  const {
+    players,
+    teamAIds,
+    teamBIds,
+    movePlayer,
+    resetAll,
+    shuffleTeams,
+    syncPlayers,
+    toast,
+    clearToast,
+  } = useTeamStore();
 
   useEffect(() => {
     syncPlayers();
@@ -52,18 +63,25 @@ export default function Home() {
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } })
   );
 
-  const poolPlayers = players.filter((p) => p.zone === 'pool');
-  const teamAPlayers = players.filter((p) => p.zone === 'teamA');
-  const teamBPlayers = players.filter((p) => p.zone === 'teamB');
+  const playerById = new Map(players.map((p) => [p.id, p]));
+  const teamAPlayers = teamAIds
+    .map((id) => playerById.get(id))
+    .filter((p): p is (typeof players)[number] => Boolean(p));
+  const teamBPlayers = teamBIds
+    .map((id) => playerById.get(id))
+    .filter((p): p is (typeof players)[number] => Boolean(p));
 
   const powerA = calculateTeamPower(teamAPlayers);
   const powerB = calculateTeamPower(teamBPlayers);
   const hasAnyTeam = powerA !== null || powerB !== null;
   const { rateA, rateB, angle } = calculateMatchBalance(powerA, powerB);
 
+  // 両チーム3名ずつ揃ったら自動で3D試合開始、3人未満になったら中断
+  const isMatchActive = teamAPlayers.length === 3 && teamBPlayers.length === 3;
+
   // 編成・戦力が変わるたびに Mac のサーバ（/api/meter）経由で Arduino（192.168.4.1）へ即時送信
   useEffect(() => {
-    if (!mounted) return;
+    if (!mounted || isMatchActive) return;
     fetch('/api/meter', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -78,7 +96,33 @@ export default function Home() {
       .catch(() => {
         setArduinoSynced(false);
       });
-  }, [mounted, powerA, powerB]);
+  }, [mounted, isMatchActive, powerA, powerB]);
+
+  const handleMatchSyncArduino = React.useCallback(
+    (liveAngle: number, liveRateA: number) => {
+      fetch('/api/meter', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          powerA,
+          powerB,
+          angle: liveAngle,
+          rateA: liveRateA,
+          hasAnyTeam: true,
+        }),
+      })
+        .then((res) => res.json())
+        .then((data) => {
+          if (typeof data.arduinoSynced === 'boolean') {
+            setArduinoSynced(data.arduinoSynced);
+          }
+        })
+        .catch(() => {
+          setArduinoSynced(false);
+        });
+    },
+    [powerA, powerB]
+  );
 
   if (!mounted) {
     return (
@@ -91,7 +135,18 @@ export default function Home() {
     );
   }
 
-  const activePlayer = activeId ? players.find((p) => p.id === activeId) ?? null : null;
+  const parseDragId = (dragId: string): { sourceZone: 'pool' | 'teamA' | 'teamB'; playerId: string } => {
+    const idx = dragId.indexOf(':');
+    if (idx === -1) return { sourceZone: 'pool', playerId: dragId };
+    return {
+      sourceZone: dragId.slice(0, idx) as 'pool' | 'teamA' | 'teamB',
+      playerId: dragId.slice(idx + 1),
+    };
+  };
+
+  const activePlayer = activeId
+    ? playerById.get(parseDragId(activeId).playerId) ?? null
+    : null;
 
   const handleDragStart = (event: DragStartEvent) => {
     setActiveId(event.active.id as string);
@@ -101,7 +156,8 @@ export default function Home() {
     const { active, over } = event;
     setActiveId(null);
     if (!over) return;
-    movePlayer(active.id as string, over.id as 'pool' | 'teamA' | 'teamB');
+    const { sourceZone, playerId } = parseDragId(active.id as string);
+    movePlayer(playerId, over.id as 'pool' | 'teamA' | 'teamB', sourceZone);
   };
 
   return (
@@ -204,7 +260,17 @@ export default function Home() {
           </div>
         </header>
 
-        {/* ── メイン：バレーボールコートエリア ───────────── */}
+        {/* ── 上部：3D自動試合ステージ（3対3揃いで自動開始・減ると中断） ── */}
+        <MatchSimulation
+          teamA={teamAPlayers}
+          teamB={teamBPlayers}
+          powerA={powerA ?? 0}
+          powerB={powerB ?? 0}
+          isActive={isMatchActive}
+          onSyncArduino={handleMatchSyncArduino}
+        />
+
+        {/* ── 中段：チーム編成（コート背景） ───────────── */}
         <section className="flex-1 court-arena-bg relative flex items-center justify-center px-3 sm:px-6 md:px-10 py-5 md:py-7 overflow-hidden">
           <div className="w-full max-w-[1380px] relative">
             {/* 木目コート本体 */}
@@ -230,14 +296,14 @@ export default function Home() {
                   <TeamZone
                     zone="teamA"
                     players={teamAPlayers}
-                    onRemovePlayer={(id) => movePlayer(id, 'pool')}
+                    onRemovePlayer={(id) => movePlayer(id, 'pool', 'teamA')}
                   />
                 </div>
                 <div>
                   <TeamZone
                     zone="teamB"
                     players={teamBPlayers}
-                    onRemovePlayer={(id) => movePlayer(id, 'pool')}
+                    onRemovePlayer={(id) => movePlayer(id, 'pool', 'teamB')}
                   />
                 </div>
               </div>
@@ -245,8 +311,8 @@ export default function Home() {
           </div>
         </section>
 
-        {/* ── 下部：選手控え室ドック ─────────────────── */}
-        <MemberPool players={poolPlayers} />
+        {/* ── 下部：選手控え室ドック（全選手をA/B両方に配置可能） ── */}
+        <MemberPool players={players} teamAIds={teamAIds} teamBIds={teamBIds} />
 
         {/* ── ドラッグ中オーバーレイ ─────────────────── */}
         <DragOverlay dropAnimation={null}>
@@ -254,7 +320,13 @@ export default function Home() {
         </DragOverlay>
 
         {/* ── 選手一覧モーダル（図鑑） ───────────────── */}
-        <PlayerListModal players={players} isOpen={isRosterOpen} onOpenChange={setIsRosterOpen} />
+        <PlayerListModal
+          players={players}
+          teamAIds={teamAIds}
+          teamBIds={teamBIds}
+          isOpen={isRosterOpen}
+          onOpenChange={setIsRosterOpen}
+        />
 
         {/* ── リセット確認ダイアログ ─────────────────── */}
         <Dialog.Root open={isResetOpen} onOpenChange={setIsResetOpen}>

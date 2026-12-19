@@ -78,8 +78,21 @@ export async function POST(request: Request) {
         ? Math.max(0, Math.round(body.powerB))
         : null;
 
-    const hasAnyTeam = powerA !== null || powerB !== null;
-    const { rateA, rateB, angle } = calculateMatchBalance(powerA, powerB);
+    const hasAnyTeam =
+      typeof body.hasAnyTeam === 'boolean'
+        ? body.hasAnyTeam
+        : powerA !== null || powerB !== null;
+
+    const computed = calculateMatchBalance(powerA, powerB);
+    const angle =
+      typeof body.angle === 'number' && Number.isFinite(body.angle)
+        ? Math.min(180, Math.max(0, Math.round(body.angle)))
+        : computed.angle;
+    const rateA =
+      typeof body.rateA === 'number' && Number.isFinite(body.rateA)
+        ? Math.min(100, Math.max(0, Math.round(body.rateA)))
+        : computed.rateA;
+    const rateB = 100 - rateA;
 
     const arduinoSynced = await sendToArduino(angle, rateA, hasAnyTeam);
 

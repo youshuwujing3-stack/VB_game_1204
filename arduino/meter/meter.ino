@@ -27,12 +27,19 @@ const char* AP_PASS = "12345678";
 // 針の左右が逆だった場合は true に変更してください
 const bool REVERSE_SERVO = false;
 
+// 90°（50%）のときに針が真上から少しズレる場合の微調整（-45 〜 +45 度で調整）
+// シリアルモニタ（115200）で「+」「-」または数値（例: -8, 10）を送るとリアルタイムに調整でき、
+// ぴったり真上になった数値をここに書き込んで再書き込みすれば固定されます。
+const int SERVO_OFFSET = 0;
+
 const int SERVO_PIN = 9;
 
 WiFiServer server(80);
 Servo needle;
 ArduinoLEDMatrix matrix;
 
+int servoOffset  = SERVO_OFFSET;
+int lastLogicalAngle = 90;
 int currentAngle = 90;
 uint8_t frame[8][12];
 
@@ -88,11 +95,13 @@ bool getQueryInt(const String& reqLine, const char* key, int& outValue) {
 // ------------------------------------------------------------
 // サーボを滑らかに目標角度へ動かす（震え防止）
 // ------------------------------------------------------------
-void moveServoSmooth(int nextAngle) {
+void moveServoSmooth(int nextAngle, bool forceMove = false) {
   nextAngle = constrain(nextAngle, 0, 180);
+  lastLogicalAngle = nextAngle;
   int physicalTarget = REVERSE_SERVO ? (180 - nextAngle) : nextAngle;
+  physicalTarget = constrain(physicalTarget + servoOffset, 0, 180);
 
-  if (abs(physicalTarget - currentAngle) < 2) {
+  if (!forceMove && abs(physicalTarget - currentAngle) < 2) {
     return;
   }
 
@@ -106,6 +115,35 @@ void moveServoSmooth(int nextAngle) {
   needle.write(currentAngle);
 }
 
+// ------------------------------------------------------------
+// シリアルモニタからリアルタイムにオフセット微調整（+ / - / 数値）
+// ------------------------------------------------------------
+void handleSerialCalibration() {
+  if (!Serial.available()) return;
+  String line = Serial.readStringUntil('\n');
+  line.trim();
+  if (line.length() == 0) return;
+
+  if (line == "+") {
+    servoOffset = constrain(servoOffset + 2, -45, 45);
+  } else if (line == "-") {
+    servoOffset = constrain(servoOffset - 2, -45, 45);
+  } else if (line == "++") {
+    servoOffset = constrain(servoOffset + 5, -45, 45);
+  } else if (line == "--") {
+    servoOffset = constrain(servoOffset - 5, -45, 45);
+  } else {
+    servoOffset = constrain(line.toInt(), -45, 45);
+  }
+
+  moveServoSmooth(lastLogicalAngle, true);
+  Serial.print("調整中 -> SERVO_OFFSET = ");
+  Serial.print(servoOffset);
+  Serial.print("（実角度=");
+  Serial.print(currentAngle);
+  Serial.println("°） ※良ければコードの SERVO_OFFSET にこの数字を記入");
+}
+
 void setup() {
   Serial.begin(115200);
   delay(1000);
@@ -115,8 +153,8 @@ void setup() {
   drawStandby();
 
   needle.attach(SERVO_PIN);
-  needle.write(90);
-  currentAngle = 90;
+  currentAngle = constrain(90 + SERVO_OFFSET, 0, 180);
+  needle.write(currentAngle);
 
   // Arduino の IP を 192.168.4.1 に固定してアクセスポイントを開始
   WiFi.config(IPAddress(192, 168, 4, 1));
@@ -143,6 +181,8 @@ void setup() {
 }
 
 void loop() {
+  handleSerialCalibration();
+
   WiFiClient client = server.available();
   if (!client) return;
 
